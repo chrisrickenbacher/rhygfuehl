@@ -190,7 +190,7 @@ export function getMcpManifest(defaultLang: 'de' | 'en' = 'de'): WebMCPManifest 
 						waterLevel: `${currentWaterLevel} m`
 					},
 					lastUpdate: qualityData.lastUpdate,
-					sourceCodebergDocs: 'https://codeberg.org/chric/rhygfuehl/src/branch/main/docs/prognosis-logic.md',
+					sourceDocs: 'https://github.com/chrisrickenbacher/rhygfuehl/blob/main/docs/prognosis-logic.md',
 					language: locale
 				};
 

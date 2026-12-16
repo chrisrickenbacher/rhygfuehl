@@ -2,7 +2,7 @@
 
 # rhygfuehl.ch
 
-![](https://ci.codeberg.org/api/badges/17292/status.svg)
+[![Update data & deploy](https://github.com/chrisrickenbacher/rhygfuehl/actions/workflows/deploy.yml/badge.svg)](https://github.com/chrisrickenbacher/rhygfuehl/actions/workflows/deploy.yml)
 
 
 ☀️ rhygfuehl.ch shows the current Rhine temperature of Basel in a clear app that can be easily accessed via a web browser. The app also shows a simplified temperature history of the last 12 hours and the current air temperature at Untere Rheingasse.
@@ -16,9 +16,11 @@
 
 The application uses **Astro** for pre-rendering a static site with extreme SEO optimization and zero baseline JavaScript. 
 
-Every 15 minutes, a Woodpecker CI cron job triggers the `data/aggregation.py` script to fetch the latest Rhine temperatures and water levels from the Open Data Basel-Stadt APIs. The script writes this data into static JSON files. 
+Every 15 minutes during the day (Europe/Zurich, paused at night), an external scheduler triggers the [`Update data & deploy`](.github/workflows/deploy.yml) GitHub Actions workflow. It runs `data/aggregation.py` to fetch the latest Rhine temperatures and water levels from the Open Data Basel-Stadt APIs and writes them into static JSON files.
 
-Immediately after fetching, the Woodpecker CI pipeline builds the Astro site, directly injecting the latest temperatures into the HTML `<meta name="description">` tags for immediate SEO indexing, and then deploys to Codeberg Pages.
+The same run then builds the Astro site, directly injecting the latest temperatures into the HTML `<meta name="description">` tags for immediate SEO indexing, and deploys it to GitHub Pages.
+
+The fetched data is **never committed**. It only lives in the deployed site, which keeps the git history small. The JSON files in `data/data/` are a seed for local development and tests. Run `python data/aggregation.py` to refresh them locally, but don't commit the result.
 
 ## Local Development
 
@@ -66,12 +68,12 @@ This project has a comprehensive testing suite covering frontend components, end
 
 ### CI/CD
 
-Tests are automatically executed on every Pull Request to `master` and must pass before any manual code change is deployed. Scheduled data updates skip UI testing to ensure high frequency and reliability.
+Tests run on every pull request and on every push to `main`, and must pass before a code change is deployed. Scheduled data updates skip the tests to stay fast.
 
 ## Contributing
 
 Contributions, issues and feature requests are welcome!
-Feel free to check [the issues page](https://codeberg.org/chric/rhygfuehl/issues).
+Feel free to check [the issues page](https://github.com/chrisrickenbacher/rhygfuehl/issues).
 
 ## License
 

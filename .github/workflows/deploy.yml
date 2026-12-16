@@ -1,0 +1,76 @@
+# Fetches the latest data, builds the site and deploys it to GitHub Pages.
+#
+# Data is never committed: every run fetches it fresh and ships it inside the
+# Pages artifact. The JSON files in data/data/ are only a seed for local
+# development and tests.
+#
+# Triggers:
+# - workflow_dispatch: called every 15 minutes by an external scheduler
+#   (cron-job.org, Europe/Zurich time, paused at night). GitHub's own cron is
+#   throttled heavily on free public repos, so it can't be relied on.
+# - schedule: fallback every 2 hours during the day (UTC) in case the
+#   external scheduler is down.
+# - push to main: deploy code changes after the tests have passed.
+name: Update data & deploy
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 4-21/2 * * *'
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Tests
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Fetch data, build & deploy
+    needs: [test]
+    if: always() && (needs.test.result == 'success' || needs.test.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+          cache: pip
+          cache-dependency-path: data/requirements.txt
+      - run: pip install -r data/requirements.txt
+      - name: Fetch data
+        run: python data/aggregation.py
+      - name: Write build metadata
+        run: |
+          echo "{\"timestamp\": \"$(date -u +'%Y-%m-%dT%H:%M:%SZ')\", \"version\": \"$(git rev-parse --short HEAD)-$(date -u +'%Y%m%d-%H%M')\"}" > data/data/metadata.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v5
